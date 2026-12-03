@@ -1,0 +1,71 @@
+Option Explicit
+
+' Monoisotopic masses dictionary
+Private Function GetElementMass(element As String) As Double
+    Select Case UCase(element)
+        Case "H": GetElementMass = 1.007825
+        Case "C": GetElementMass = 12#
+        Case "N": GetElementMass = 14.003074
+        Case "O": GetElementMass = 15.994915
+        Case "P": GetElementMass = 30.973762
+        Case "S": GetElementMass = 31.972071
+        Case "F": GetElementMass = 18.998403
+        Case "CL": GetElementMass = 34.968853
+        Case "BR": GetElementMass = 78.918337
+        Case "I": GetElementMass = 126.904468
+        Case "NA": GetElementMass = 22.989769
+        Case "MG": GetElementMass = 23.985042
+        Case "K": GetElementMass = 38.963707
+        Case "CA": GetElementMass = 39.962591
+        ' Add more as needed
+        Case Else
+            Err.Raise vbObjectError + 1, "GetElementMass", "Unknown element: " & element
+    End Select
+End Function
+
+' Function to parse formula and calculate monoisotopic mass
+Public Function MonoMass(formula As String) As Variant
+    Dim i As Long, lenF As Long
+    Dim elem As String, numStr As String
+    Dim totalMass As Double
+    
+    On Error GoTo ErrorHandler
+    
+    formula = Trim(formula)
+    lenF = Len(formula)
+    i = 1
+    
+    Do While i <= lenF
+        ' Start with first letter (must be uppercase)
+        elem = Mid(formula, i, 1)
+        
+        ' If next letter is lowercase, it's part of the element symbol
+        If i < lenF And Mid(formula, i + 1, 1) Like "[a-z]" Then
+            elem = elem & Mid(formula, i + 1, 1)
+            i = i + 1
+        End If
+        
+        ' Read number after element
+        numStr = ""
+        If i < lenF Then
+            Dim j As Long
+            j = i + 1
+            Do While j <= lenF And Mid(formula, j, 1) Like "[0-9]"
+                numStr = numStr & Mid(formula, j, 1)
+                j = j + 1
+            Loop
+            i = j - 1
+        End If
+        
+        If numStr = "" Then numStr = "1"
+        
+        totalMass = totalMass + GetElementMass(elem) * CLng(numStr)
+        i = i + 1
+    Loop
+    
+    MonoMass = totalMass
+    Exit Function
+    
+ErrorHandler:
+    MonoMass = CVErr(xlErrValue)
+End Function
