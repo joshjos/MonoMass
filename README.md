@@ -1,4 +1,4 @@
-# MassMacros
+# MonoMass - Macros for Mass Spectrometrists
 Macros for Mass Spectrometry Scientists 
 
 Must have macro enabled excel document. 
