@@ -1,0 +1,246 @@
+Option Explicit
+
+Private Const MAXSHIFT As Long = 50
+
+'====================================================
+' Isotope abundance lookup
+'====================================================
+Private Function GetIsotopeAbundance(Element As String, _
+                                     MassShift As Long) As Double
+
+    Select Case UCase(Element)
+
+        Case "H"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.999885
+                Case 1: GetIsotopeAbundance = 0.000115
+            End Select
+
+        Case "C"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.9893
+                Case 1: GetIsotopeAbundance = 0.0107
+            End Select
+
+        Case "N"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.99632
+                Case 1: GetIsotopeAbundance = 0.00368
+            End Select
+
+        Case "O"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.99757
+                Case 1: GetIsotopeAbundance = 0.00038
+                Case 2: GetIsotopeAbundance = 0.00205
+            End Select
+
+        Case "P"
+            If MassShift = 0 Then GetIsotopeAbundance = 1#
+
+        Case "S"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.9499
+                Case 1: GetIsotopeAbundance = 0.0075
+                Case 2: GetIsotopeAbundance = 0.0425
+                Case 4: GetIsotopeAbundance = 0.0001
+            End Select
+
+        Case "F"
+            If MassShift = 0 Then GetIsotopeAbundance = 1#
+
+        Case "CL"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.7578
+                Case 2: GetIsotopeAbundance = 0.2422
+            End Select
+
+        Case "BR"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.5069
+                Case 2: GetIsotopeAbundance = 0.4931
+            End Select
+
+        Case "I"
+            If MassShift = 0 Then GetIsotopeAbundance = 1#
+
+        Case "NA"
+            If MassShift = 0 Then GetIsotopeAbundance = 1#
+
+        Case "MG"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.7899
+                Case 1: GetIsotopeAbundance = 0.1
+                Case 2: GetIsotopeAbundance = 0.1101
+            End Select
+
+        Case "K"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.932581
+                Case 1: GetIsotopeAbundance = 0.000117
+                Case 2: GetIsotopeAbundance = 0.067302
+            End Select
+
+        Case "CA"
+            Select Case MassShift
+                Case 0: GetIsotopeAbundance = 0.96941
+                Case 2: GetIsotopeAbundance = 0.00647
+                Case 3: GetIsotopeAbundance = 0.00135
+                Case 4: GetIsotopeAbundance = 0.02086
+                Case 6: GetIsotopeAbundance = 0.00004
+                Case 8: GetIsotopeAbundance = 0.00187
+            End Select
+
+        Case Else
+            Err.Raise vbObjectError + 1000, , _
+                "Unknown element: " & Element
+
+    End Select
+
+End Function
+
+'====================================================
+' Main Excel function
+'====================================================
+Public Function FormulaAbundance(ByVal Formula As Variant, _
+                                 ByVal PeakShift As Long) As Variant
+
+    Dim Dist(0 To MAXSHIFT) As Double
+    Dim NewDist(0 To MAXSHIFT) As Double
+    Dim Iso(0 To MAXSHIFT) As Double
+
+    Dim FormulaText As String
+    Dim Elem As String
+    Dim Count As Long
+
+    Dim Position As Long
+    Dim i As Long
+    Dim j As Long
+    Dim k As Long
+    Dim Atom As Long
+
+    On Error GoTo ErrorHandler
+
+    FormulaText = Trim(CStr(Formula))
+
+    If FormulaText = "" Then
+        FormulaAbundance = CVErr(xlErrNA)
+        Exit Function
+    End If
+
+    Dist(0) = 1#
+
+    Position = 1
+
+    Do While Position <= Len(FormulaText)
+
+        Elem = ParseElement(FormulaText, Position)
+
+        Count = ParseCount(FormulaText, Position)
+
+        For i = 0 To MAXSHIFT
+            Iso(i) = GetIsotopeAbundance(Elem, i)
+        Next i
+
+        For Atom = 1 To Count
+
+            For i = 0 To MAXSHIFT
+                NewDist(i) = 0#
+            Next i
+
+            For i = 0 To MAXSHIFT
+
+                If Dist(i) > 0 Then
+
+                    For j = 0 To MAXSHIFT - i
+
+                        If Iso(j) > 0 Then
+
+                            NewDist(i + j) = _
+                                NewDist(i + j) + _
+                                Dist(i) * Iso(j)
+
+                        End If
+
+                    Next j
+
+                End If
+
+            Next i
+
+            For k = 0 To MAXSHIFT
+                Dist(k) = NewDist(k)
+            Next k
+
+        Next Atom
+
+    Loop
+
+    FormulaAbundance = Dist(PeakShift) * 100#
+
+    Exit Function
+
+ErrorHandler:
+    FormulaAbundance = CVErr(xlErrValue)
+
+End Function
+
+'====================================================
+' Parse element
+'====================================================
+Private Function ParseElement(ByVal Formula As String, _
+                              ByRef Position As Long) As String
+
+    Dim Result As String
+
+    Result = Mid$(Formula, Position, 1)
+
+    Position = Position + 1
+
+    If Position <= Len(Formula) Then
+
+        If Mid$(Formula, Position, 1) Like "[a-z]" Then
+
+            Result = Result & Mid$(Formula, Position, 1)
+
+            Position = Position + 1
+
+        End If
+
+    End If
+
+    ParseElement = Result
+
+End Function
+
+'====================================================
+' Parse atom count
+'====================================================
+Private Function ParseCount(ByVal Formula As String, _
+                            ByRef Position As Long) As Long
+
+    Dim NumStr As String
+
+    NumStr = ""
+
+    Do While Position <= Len(Formula)
+
+        If Mid$(Formula, Position, 1) Like "[0-9]" Then
+
+            NumStr = NumStr & Mid$(Formula, Position, 1)
+
+            Position = Position + 1
+
+        Else
+            Exit Do
+        End If
+
+    Loop
+
+    If NumStr = "" Then
+        ParseCount = 1
+    Else
+        ParseCount = CLng(NumStr)
+    End If
+
+End Function
