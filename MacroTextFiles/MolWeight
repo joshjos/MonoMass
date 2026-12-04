@@ -1,0 +1,84 @@
+Option Explicit
+
+' Average atomic weights
+Private Function GetAtomicWeight(element As String) As Double
+
+    Select Case UCase(element)
+        Case "H": GetAtomicWeight = 1.008
+        Case "C": GetAtomicWeight = 12.011
+        Case "N": GetAtomicWeight = 14.007
+        Case "O": GetAtomicWeight = 15.999
+        Case "P": GetAtomicWeight = 30.974
+        Case "S": GetAtomicWeight = 32.06
+        Case "F": GetAtomicWeight = 18.998
+        Case "CL": GetAtomicWeight = 35.45
+        Case "BR": GetAtomicWeight = 79.904
+        Case "I": GetAtomicWeight = 126.904
+        Case "NA": GetAtomicWeight = 22.990
+        Case "MG": GetAtomicWeight = 24.305
+        Case "K": GetAtomicWeight = 39.098
+        Case "CA": GetAtomicWeight = 40.078
+
+        ' Common medicinal chemistry elements
+        Case "B": GetAtomicWeight = 10.81
+        Case "SI": GetAtomicWeight = 28.085
+        Case "LI": GetAtomicWeight = 6.94
+        Case "AL": GetAtomicWeight = 26.982
+
+        Case Else
+            Err.Raise vbObjectError + 1, _
+                "GetAtomicWeight", _
+                "Unknown element: " & element
+    End Select
+
+End Function
+
+
+' Calculate molecular weight from formula
+Public Function MolWeight(formula As String) As Variant
+
+    Dim i As Long, j As Long
+    Dim lenF As Long
+    Dim elem As String
+    Dim numStr As String
+    Dim totalMW As Double
+
+    On Error GoTo ErrorHandler
+
+    formula = Trim(formula)
+    lenF = Len(formula)
+    i = 1
+
+    Do While i <= lenF
+
+        elem = Mid(formula, i, 1)
+
+        If i < lenF And Mid(formula, i + 1, 1) Like "[a-z]" Then
+            elem = elem & Mid(formula, i + 1, 1)
+            i = i + 1
+        End If
+
+        numStr = ""
+        j = i + 1
+
+        Do While j <= lenF And Mid(formula, j, 1) Like "[0-9]"
+            numStr = numStr & Mid(formula, j, 1)
+            j = j + 1
+        Loop
+
+        If numStr = "" Then numStr = "1"
+
+        totalMW = totalMW + _
+                  GetAtomicWeight(elem) * CLng(numStr)
+
+        i = j
+
+    Loop
+
+    MolWeight = totalMW
+    Exit Function
+
+ErrorHandler:
+    MolWeight = CVErr(xlErrValue)
+
+End Function
